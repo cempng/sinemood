@@ -1,13 +1,27 @@
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { dataFile, DATA_DIR } from './paths.js';
 import { VERSION } from './version.js';
 
 /**
- * Trakt bağlantısı (isteğe bağlı). Kullanıcı kendi Trakt uygulamasını açar (Client ID + Secret),
- * "cihaz kodu" ile giriş yapar. Erişim anahtarları yalnızca bu bilgisayarda data/trakt-token.json'da durur.
+ * Trakt bağlantısı (isteğe bağlı). Kullanıcı kendi Trakt uygulamasını açar ve "cihaz kodu" ile giriş yapar.
+ * Yeni Trakt uygulamaları Client Secret vermiyor: bu durumda PKCE (code_challenge / code_verifier) kullanılır.
+ * Eski uygulamalarda Secret girilmişse o da gönderilir. Giriş uç noktaları auth.trakt.tv, veriler api.trakt.tv.
+ * Erişim anahtarları yalnızca bu bilgisayarda data/trakt-token.json'da durur.
  */
 const API = 'https://api.trakt.tv';
+const AUTH = 'https://auth.trakt.tv';
 const TOKEN_FILE = dataFile('trakt-token.json');
+const WEEK = 7 * 86400;
+
+/** device_code -> code_verifier (giriş sırasında bellekte tutulur, 15 dk) */
+const verifiers = new Map();
+
+function pkcePair() {
+  const verifier = crypto.randomBytes(48).toString('base64url');
+  const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+  return { verifier, challenge };
+}
 
 function headers(clientId, token) {
   const h = {
@@ -21,7 +35,7 @@ function headers(clientId, token) {
 }
 
 async function post(path, body, clientId) {
-  const res = await fetch(API + path, {
+  const res = await fetch(AUTH + path, {
     method: 'POST',
     headers: headers(clientId),
     body: JSON.stringify(body),
@@ -30,6 +44,9 @@ async function post(path, body, clientId) {
   const data = await res.json().catch(() => null);
   return { status: res.status, data };
 }
+
+/** Secret yalnızca girilmişse gönderilir. */
+const withSecret = (trakt, body) => (trakt.clientSecret ? { ...body, client_secret: trakt.clientSecret } : body);
 
 function readToken() {
   try {
@@ -44,7 +61,7 @@ function writeToken(tok) {
   const value = {
     access_token: tok.access_token,
     refresh_token: tok.refresh_token,
-    expires_at: (tok.created_at ? tok.created_at * 1000 : Date.now()) + tok.expires_in * 1000,
+    expires_at: (tok.created_at ? tok.created_at * 1000 : Date.now()) + (Number(tok.expires_in) || WEEK) * 1000,
   };
   fs.writeFileSync(TOKEN_FILE, JSON.stringify(value));
   return value;
@@ -60,46 +77,52 @@ export function traktDisconnect() {
 
 /** 1. adım: kullanıcıya gösterilecek kodu alır. */
 export async function startDeviceAuth(trakt) {
-  const { status, data } = await post('/oauth/device/code', { client_id: trakt.clientId }, trakt.clientId);
+  const { verifier, challenge } = pkcePair();
+  const { status, data } = await post(
+    '/oauth/device/code',
+    { client_id: trakt.clientId, code_challenge: challenge, code_challenge_method: 'S256' },
+    trakt.clientId,
+  );
   if (status !== 200 || !data?.device_code) throw new Error(`Trakt: Client ID geçersiz olabilir (HTTP ${status})`);
+  verifiers.set(data.device_code, verifier);
+  setTimeout(() => verifiers.delete(data.device_code), 15 * 60_000).unref();
   return data; // { device_code, user_code, verification_url, expires_in, interval }
 }
 
 /** 2. adım: kullanıcı kodu girdi mi? 'pending' | 'slow' | 'ok' | hata */
 export async function pollDeviceAuth(trakt, deviceCode) {
-  const { status, data } = await post(
-    '/oauth/device/token',
-    { code: deviceCode, client_id: trakt.clientId, client_secret: trakt.clientSecret },
-    trakt.clientId,
-  );
+  const body = { code: deviceCode, client_id: trakt.clientId };
+  const verifier = verifiers.get(deviceCode);
+  if (verifier) body.code_verifier = verifier;
+  const { status, data } = await post('/oauth/device/token', withSecret(trakt, body), trakt.clientId);
   if (status === 200 && data?.access_token) {
+    verifiers.delete(deviceCode);
     writeToken(data);
     return 'ok';
   }
-  if (status === 400) return 'pending';
-  if (status === 429) return 'slow';
-  const reasons = { 404: 'kod geçersiz', 409: 'kod zaten kullanıldı', 410: 'kodun süresi doldu', 418: 'reddedildi', 401: 'Client Secret yanlış' };
-  throw new Error(`Trakt: ${reasons[status] || `HTTP ${status}`}`);
+  if (status === 400 && (!data?.error || data.error === 'authorization_pending')) return 'pending';
+  if (status === 429 || data?.error === 'slow_down') return 'slow';
+  const reasons = {
+    404: 'kod geçersiz', 409: 'kod zaten kullanıldı', 410: 'kodun süresi doldu', 418: 'reddedildi',
+    401: 'Client Secret yanlış (yeni Trakt uygulamalarında Secret alanını boş bırak)',
+  };
+  const detail = data?.error_description || data?.error;
+  throw new Error(`Trakt: ${reasons[status] || `HTTP ${status}`}${detail ? ` (${detail})` : ''}`);
 }
 
 async function accessToken(trakt) {
   let tok = readToken();
   if (!tok?.refresh_token) return null;
   if (Date.now() > tok.expires_at - 3600_000) {
+    // Yenileme anahtarı tek kullanımlıktır; başarılı yanıttaki yenisi hemen kaydedilir.
     const { status, data } = await post(
       '/oauth/token',
-      {
-        refresh_token: tok.refresh_token,
-        client_id: trakt.clientId,
-        client_secret: trakt.clientSecret,
-        redirect_uri: 'urn:ietf:wg:oauth:2.0:oob',
-        grant_type: 'refresh_token',
-      },
+      withSecret(trakt, { refresh_token: tok.refresh_token, client_id: trakt.clientId, grant_type: 'refresh_token' }),
       trakt.clientId,
     );
     if (status !== 200 || !data?.access_token) {
-      if (status === 400 || status === 401) traktDisconnect();
-      throw new Error(`Trakt oturumu yenilenemedi (HTTP ${status}); ayar sayfasından tekrar bağlan.`);
+      if (data?.error === 'invalid_grant' || status === 401) traktDisconnect();
+      throw new Error(`Trakt oturumu yenilenemedi (HTTP ${status}${data?.error ? `, ${data.error}` : ''}); ayar sayfasından tekrar bağlan.`);
     }
     tok = writeToken(data);
   }

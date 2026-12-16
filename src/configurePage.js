@@ -112,7 +112,7 @@ const PAGE = String.raw`<!DOCTYPE html>
       </details>
       <div class="row">
         <input type="text" id="traktId" autocomplete="off" spellcheck="false" placeholder="Client ID">
-        <input type="password" id="traktSecret" autocomplete="off" placeholder="Client Secret">
+        <input type="password" id="traktSecret" autocomplete="off" placeholder="Client Secret (isteğe bağlı / optional)">
       </div>
       <div class="row"><button type="button" class="shrink" id="traktConnect" data-i18n="traktConnect"></button><span></span></div>
     </div>
@@ -185,7 +185,7 @@ var T = {
     traktTitle: '3. Trakt (isteğe bağlı)',
     traktHint: 'Trakt kullanıyorsan verdiğin puanlar (1-10), izlediklerin ve izleme listen önerilere katılır. Beğenmediklerin (düşük puan) benzerlerini aşağı iter.',
     traktHow: 'Client ID / Secret nasıl alınır?', traktStep1: 'Trakt\'a giriş yap ve yeni uygulama oluştur:',
-    traktStep2: 'Ad: İzleme Rehberi, Redirect URI:', traktStep3: 'Kaydet; çıkan Client ID ve Client Secret\'ı buraya yapıştır.',
+    traktStep2: 'Ad: İzleme Rehberi, Redirect URI:', traktStep3: 'Kaydet; çıkan Client ID\'yi buraya yapıştır. Secret verilmediyse (yeni uygulamalar) o alanı boş bırak.',
     traktConnect: 'Trakt\'a bağlan', traktEnterCode: 'Bu adresi aç ve kodu gir (bu sayfa kendiliğinden devam eder):',
     traktOk: 'Trakt bağlandı ✓', traktWait: 'Kod bekleniyor…',
     tasteTitle: '4. Zevkin', tasteHint: 'Sevdiğin ve sevmediğin film/dizileri ekle. Geçmişin boşsa bile öneriler buradan başlar. Değişiklikler hemen kaydedilir.',
@@ -225,7 +225,7 @@ var T = {
     traktTitle: '3. Trakt (optional)',
     traktHint: 'If you use Trakt, your ratings (1-10), watched items and watchlist feed the recommendations. Low ratings push similar titles down.',
     traktHow: 'How to get a Client ID / Secret?', traktStep1: 'Log in to Trakt and create a new application:',
-    traktStep2: 'Name: Watch Guide, Redirect URI:', traktStep3: 'Save, then paste the Client ID and Client Secret here.',
+    traktStep2: 'Name: Watch Guide, Redirect URI:', traktStep3: 'Save, then paste the Client ID here. If no Secret was issued (new apps), leave that field empty.',
     traktConnect: 'Connect Trakt', traktEnterCode: 'Open this address and enter the code (this page continues on its own):',
     traktOk: 'Trakt connected ✓', traktWait: 'Waiting for the code…',
     tasteTitle: '4. Your taste', tasteHint: 'Add movies/series you love or dislike. Recommendations start from here even with an empty history. Changes save instantly.',
@@ -497,7 +497,7 @@ Promise.all([api('/api/settings'), api('/api/status')]).then(function (res) {
   S = r.settings; serverHasKey = r.serverHasKey;
   $('lang').value = S.lang; $('region').value = S.region;
   $('tmdbKey').value = S.tmdbKey; $('authKey').value = S.authKey;
-  if (S.trakt) { $('traktId').value = S.trakt.clientId; $('traktSecret').value = S.trakt.clientSecret; }
+  if (S.trakt) { $('traktId').value = S.trakt.clientId; $('traktSecret').value = S.trakt.clientSecret || ''; }
   $('stremioBadge').style.display = S.authKey ? '' : 'none';
   traktState(st.trakt.connected);
   $('ver').textContent = '· ' + L().version + ' ' + st.version;

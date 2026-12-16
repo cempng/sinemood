@@ -130,7 +130,7 @@ async function api(req, res, url) {
   }
   if (p === '/api/trakt/start') {
     const trakt = { clientId: String(body.clientId || '').trim(), clientSecret: String(body.clientSecret || '').trim() };
-    if (!trakt.clientId || !trakt.clientSecret) return json(res, { error: 'Client ID ve Client Secret gerekli' }, {}, 400);
+    if (!trakt.clientId) return json(res, { error: 'Client ID gerekli' }, {}, 400);
     saveSettings(normalizeSettings({ ...loadSettings(), trakt }));
     try {
       return json(res, await startDeviceAuth(trakt));

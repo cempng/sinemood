@@ -31,9 +31,23 @@ const library = [
   { _id: 'local:abc', type: 'movie', name: 'x', state: {} },
 ];
 
+const traktCalls = [];
+function traktMock(pathname, body, headers) {
+  const json = (status, b) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
+  traktCalls.push({ pathname, body, headers });
+  if (pathname === '/oauth/device/code') return json(200, { device_code: 'DEV', user_code: 'ABCD1234', verification_url: 'https://auth.trakt.tv/activate', expires_in: 600, interval: 5 });
+  if (pathname === '/oauth/device/token') {
+    if (traktCalls.filter((c) => c.pathname === pathname).length === 1) return json(400, { error: 'authorization_pending' });
+    return json(200, { access_token: 'AT', refresh_token: 'RT', expires_in: 604800, created_at: Math.floor(Date.now() / 1000) });
+  }
+  return json(404, {});
+}
+
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(String(input));
   const ok = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+
+  if (url.host === 'auth.trakt.tv') return traktMock(url.pathname, JSON.parse(init.body), init.headers);
 
   if (url.host === 'api.strem.io') {
     const body = JSON.parse(init.body);
@@ -259,4 +273,25 @@ test('sürüm karşılaştırma', () => {
   assert.equal(isNewer('v1.10.0', '1.9.3'), true);
   assert.equal(isNewer('1.2.0', '1.2.0'), false);
   assert.equal(isNewer('1.1.9', '1.2.0'), false);
+});
+
+test('Trakt: Secret olmadan PKCE ile cihaz girişi', async () => {
+  const { startDeviceAuth, pollDeviceAuth, traktConnected, traktDisconnect } = await import('../src/trakt.js');
+  const crypto = await import('node:crypto');
+  const trakt = { clientId: 'CID', clientSecret: '' };
+  const code = await startDeviceAuth(trakt);
+  assert.equal(code.user_code, 'ABCD1234');
+  const start = traktCalls[0];
+  assert.equal(start.body.code_challenge_method, 'S256');
+  assert.equal(start.headers['trakt-api-key'], 'CID');
+  assert.equal(await pollDeviceAuth(trakt, 'DEV'), 'pending');
+  assert.equal(await pollDeviceAuth(trakt, 'DEV'), 'ok');
+  const poll = traktCalls[2].body;
+  assert.equal(poll.code, 'DEV');
+  assert.ok(!('client_secret' in poll), 'boş Secret gönderilmemeli');
+  const expected = crypto.createHash('sha256').update(poll.code_verifier).digest('base64url');
+  assert.equal(expected, start.body.code_challenge, 'verifier, challenge ile eşleşmeli');
+  assert.ok(traktConnected());
+  traktDisconnect();
+  assert.ok(!traktConnected());
 });

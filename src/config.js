@@ -60,8 +60,9 @@ export function normalizeSettings(user = {}) {
   if (isStr(user.authKey)) cfg.authKey = user.authKey.trim();
   cfg.likes = cleanTitles(user.likes);
   cfg.dislikes = cleanTitles(user.dislikes);
-  if (user.trakt && isStr(user.trakt.clientId) && isStr(user.trakt.clientSecret)) {
-    cfg.trakt = { clientId: user.trakt.clientId.trim(), clientSecret: user.trakt.clientSecret.trim() };
+  // Yeni Trakt uygulamaları Secret vermez (PKCE); Secret isteğe bağlı.
+  if (user.trakt && isStr(user.trakt.clientId) && user.trakt.clientId.trim()) {
+    cfg.trakt = { clientId: user.trakt.clientId.trim(), clientSecret: isStr(user.trakt.clientSecret) ? user.trakt.clientSecret.trim() : '' };
   }
   return cfg;
 }

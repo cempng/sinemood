@@ -54,7 +54,8 @@ Düşük puan verdiklerinin benzerleri aşağı iner.
 
 1. [trakt.tv/oauth/applications/new](https://trakt.tv/oauth/applications/new) adresinde yeni uygulama oluştur.
    Ad: istediğin bir ad. Redirect URI: `urn:ietf:wg:oauth:2.0:oob`
-2. Çıkan **Client ID** ve **Client Secret**'ı ayar sayfasına yapıştır → **Trakt'a bağlan**.
+2. Çıkan **Client ID**'yi ayar sayfasına yapıştır → **Trakt'a bağlan**. Yeni Trakt uygulamaları Client Secret
+   vermez (PKCE); o alanı boş bırak. Eski uygulamanda Secret varsa onu da girebilirsin.
 3. Açılan Trakt sayfasına ekrandaki kodu gir. Ayar sayfası kendiliğinden "Bağlı ✓" olur.
 
 ## Ne zaman Stremio'ya yeniden yüklemem gerekir?
