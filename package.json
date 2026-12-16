@@ -1,0 +1,20 @@
+{
+  "name": "stremio-izleme-rehberi",
+  "version": "1.3.0",
+  "description": "Stremio eklentisi: en yüksek puanlı / trend / popüler film ve diziler + izleme geçmişine göre kişisel öneriler",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/",
+    "build": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
