@@ -13,6 +13,11 @@ const NO_GENRE = new Set(['trend', 'continue', 'tonight', 'imdb', 'because', 'pe
 const PAGE = 20; // TMDB sayfa boyutu
 const LIST_PAGE = 40;
 
+/** Stremio'nun sakladığı kısım: katalog türü, kimliği ve adı. Bu değişirse yeniden yüklemek gerekir. */
+export function installSignature(cfg) {
+  return JSON.stringify(buildManifest(cfg).catalogs.map((c) => [c.type, c.id, c.name]));
+}
+
 export function buildManifest(cfg) {
   const L = t(cfg.lang);
   const personal = hasPersonalSource(cfg);
@@ -43,9 +48,9 @@ export function buildManifest(cfg) {
   for (const key of [...GENERAL_CATALOGS, ...REGIONAL_CATALOGS]) addKey(key);
 
   return {
-    id: 'community.izleme-rehberi',
+    id: 'community.izleme-rehberi', // eski ad; değişirse Stremio eskisinin yerine koymaz, ikinci eklenti olur
     version: VERSION,
-    name: 'İzleme Rehberi',
+    name: 'Sinemood',
     description: L.addonDescription,
     resources: ['catalog'],
     types: ['movie', 'series'],

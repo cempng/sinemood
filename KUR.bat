@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-if exist IzlemeRehberi.exe goto install
+if exist Sinemood.exe goto install
 where node >nul 2>nul
 if errorlevel 1 (
   echo.

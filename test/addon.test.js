@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 
-process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'izleme-rehberi-test-'));
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'sinemood-test-'));
 delete process.env.TMDB_API_KEY;
 
 // --- Sahte TMDB + Stremio API ---

@@ -69,7 +69,8 @@ export function normalizeSettings(user = {}) {
 
 export function resolveConfig(str) {
   const fromUrl = decodeConfig(str);
-  const cfg = normalizeSettings({ ...loadSettings(), ...fromUrl });
+  // Ayar sayfasında kaydedilenler, eski kurulumların adresine gömülü ayarlardan önce gelir.
+  const cfg = normalizeSettings({ ...fromUrl, ...loadSettings() });
   // .env içinde ortak bir TMDB anahtarı tanımlanabilir.
   if (!cfg.tmdbKey) cfg.tmdbKey = process.env.TMDB_API_KEY || '';
   return cfg;

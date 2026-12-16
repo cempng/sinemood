@@ -4,12 +4,12 @@ import path from 'node:path';
 import { ROOT } from './paths.js';
 import { setupLogFile } from './log.js';
 import { resolveConfig, normalizeSettings } from './config.js';
-import { buildManifest, handleCatalog } from './catalogs.js';
+import { buildManifest, handleCatalog, installSignature } from './catalogs.js';
 import { describeProfile, clearRecCache } from './recommend.js';
 import { clearProfileCache } from './profile.js';
 import { stremioLogin } from './stremioApi.js';
 import { tmdbGet, tmdbToImdb, idStore } from './tmdb.js';
-import { loadSettings, saveSettings } from './settings.js';
+import { loadSettings, saveSettings, installedSignature, recordInstalled } from './settings.js';
 import { startDeviceAuth, pollDeviceAuth, traktConnected, traktDisconnect } from './trakt.js';
 import { ensureImdbData, imdbStatus } from './imdbData.js';
 import { checkUpdate, updateInfo } from './update.js';
@@ -68,6 +68,8 @@ async function api(req, res, url) {
       update: updateInfo(),
       imdb: imdbStatus(),
       trakt: { configured: Boolean(cfg.trakt), connected: traktConnected() },
+      installed: Boolean(installedSignature()),
+      needsReinstall: Boolean(installedSignature()) && installedSignature() !== installSignature(cfg),
     });
   }
   if (p === '/api/settings' && req.method === 'GET') {
@@ -188,7 +190,10 @@ async function route(req, res) {
   if (parts.length === 0 || parts[0] === 'configure') {
     return send(res, 200, configurePage(), 'text/html; charset=utf-8');
   }
-  if (parts[0] === 'manifest.json') return json(res, buildManifest(cfg), { cors: true, maxAge: 600 });
+  if (parts[0] === 'manifest.json') {
+    recordInstalled(installSignature(cfg)); // Stremio manifesti yalnızca kurarken indirir
+    return json(res, buildManifest(cfg), { cors: true, maxAge: 0 });
+  }
 
   if (parts[0] === 'catalog' && parts.length >= 3) {
     const type = parts[1];
@@ -217,14 +222,14 @@ const server = http.createServer((req, res) => {
 
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
-    console.log(`İzleme Rehberi zaten çalışıyor (port ${PORT}). Ayarlar: http://127.0.0.1:${PORT}/configure`);
+    console.log(`Sinemood zaten çalışıyor (port ${PORT}). Ayarlar: http://127.0.0.1:${PORT}/configure`);
     process.exit(3); // tepsi uygulaması bunu "başka bir kopya çalışıyor" olarak anlar
   }
   throw err;
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`İzleme Rehberi ${VERSION} çalışıyor. Ayarlar: http://127.0.0.1:${PORT}/configure`);
+  console.log(`Sinemood ${VERSION} çalışıyor. Ayarlar: http://127.0.0.1:${PORT}/configure`);
   ensureImdbData();
   checkUpdate();
   setInterval(() => { ensureImdbData(); checkUpdate(); }, 12 * 3600_000).unref();

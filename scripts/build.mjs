@@ -1,7 +1,7 @@
 /**
  * Paylaşılacak paketi üretir:
- *   dist/Izleme Rehberi/  → IzlemeRehberi.exe (Node gömülü), KUR.bat, KALDIR.bat, tools/, BENIOKU.md
- *   dist/izleme-rehberi-<sürüm>.zip
+ *   dist/Sinemood/  → Sinemood.exe (Node gömülü), KUR.bat, KALDIR.bat, tools/, BENIOKU.md
+ *   dist/sinemood-<sürüm>.zip
  * Kullanım: npm run build
  */
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ import { VERSION } from '../src/version.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const dist = path.join(root, 'dist');
-const out = path.join(dist, 'Izleme Rehberi');
+const out = path.join(dist, 'Sinemood');
 const work = path.join(dist, '.work');
 
 fs.rmSync(dist, { recursive: true, force: true });
@@ -35,7 +35,7 @@ const seaConfig = path.join(work, 'sea.json');
 fs.writeFileSync(seaConfig, JSON.stringify({
   main: path.join(work, 'bundle.mjs'),
   mainFormat: 'module',
-  output: path.join(out, 'IzlemeRehberi.exe'),
+  output: path.join(out, 'Sinemood.exe'),
   disableExperimentalSEAWarning: true,
   useCodeCache: false,
 }));
@@ -47,7 +47,7 @@ fs.cpSync(path.join(root, 'tools'), path.join(out, 'tools'), { recursive: true }
 fs.copyFileSync(path.join(root, 'README.md'), path.join(out, 'BENIOKU.md'));
 
 // 4) Zip (Windows'un kendi aracıyla)
-const zip = path.join(dist, `izleme-rehberi-${VERSION}.zip`);
+const zip = path.join(dist, `sinemood-${VERSION}.zip`);
 execFileSync('powershell.exe', [
   '-NoProfile', '-Command',
   `Compress-Archive -Path '${out.replace(/'/g, "''")}' -DestinationPath '${zip.replace(/'/g, "''")}' -Force`,
@@ -55,4 +55,4 @@ execFileSync('powershell.exe', [
 fs.rmSync(work, { recursive: true, force: true });
 
 const mb = (f) => (fs.statSync(f).size / 1024 / 1024).toFixed(1) + ' MB';
-console.log(`\nHazır: ${path.relative(root, zip)} (${mb(zip)})  exe: ${mb(path.join(out, 'IzlemeRehberi.exe'))}`);
+console.log(`\nHazır: ${path.relative(root, zip)} (${mb(zip)})  exe: ${mb(path.join(out, 'Sinemood.exe'))}`);

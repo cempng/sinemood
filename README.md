@@ -1,9 +1,9 @@
-# İzleme Rehberi – Stremio eklentisi
+# Sinemood – Stremio eklentisi
 
 Stremio'ya film ve dizi katalogları ekler ve izleme alışkanlığına göre öneri yapar.
 Eklenti **senin bilgisayarında** çalışır. TMDB anahtarın, Stremio ve Trakt hesabın yalnızca sende kalır.
 
-**İndir:** [Son sürüm (zip)](https://github.com/cempng/stremio-izleme-rehberi/releases/latest)
+**İndir:** [Son sürüm (zip)](https://github.com/cempng/sinemood/releases/latest)
 
 Eklenti sadece liste gösterir, yayın bulmaz. Bir filmi açtığında yayınlar zaten kullandığın
 eklentiden (Torrentio + Real-Debrid vb.) gelir.
@@ -26,7 +26,7 @@ Afişlerde IMDb puanı görünür. Stremio'daki dil Türkçe veya İngilizce se�
 
 ## Kurulum (Windows, bir kez)
 
-1. Zip'i kalıcı bir klasöre çıkar, örneğin `Belgeler\Izleme Rehberi`.
+1. Zip'i kalıcı bir klasöre çıkar, örneğin `Belgeler\Sinemood`.
    İndirilenler'de bırakma: klasörü sonra taşırsan `KUR.bat`'ı yeniden çalıştırman gerekir.
 2. **`KUR.bat`**'a çift tıkla. Pencere birkaç saniyede kendiliğinden kapanır ve tarayıcıda ayar sayfası açılır.
    - Windows "bilgisayarınızı korudu" derse: **Ek bilgi → Yine de çalıştır**.
@@ -43,7 +43,7 @@ Hepsi bu. Bundan sonra hiçbir şey başlatman gerekmez: **Stremio'yu açtığı
 başlar ve saatin yanında simge olarak durur.)
 
 Saatin yanındaki simgeden ayarları açabilir, eklentiyi yeniden başlatabilir veya kayıtlara bakabilirsin.
-Ayarları Başlat menüsündeki **Izleme Rehberi** kısayolundan da açabilirsin.
+Ayarları Başlat menüsündeki **Sinemood** kısayolundan da açabilirsin.
 
 Kaldırmak için **`KALDIR.bat`**, sonra Stremio → Eklentiler'den eklentiyi kaldır ve klasörü sil.
 
@@ -65,9 +65,17 @@ Stremio hesabı ve platform dışındaki her değişiklik hemen geçerli olur.
 
 ## Sık sorulanlar
 
+**Dili İngilizce yaptım ama Stremio'da kataloglar hâlâ Türkçe.** Stremio katalog adlarını eklentiyi
+kurduğun anda kaydeder. Ayar sayfasının üstündeki sarı uyarıdaki **Stremio'ya tekrar yükle**'ye bas;
+yeni kurulum eskisinin yerine geçer.
+
+**Eski adı "İzleme Rehberi" olan sürümden geçiyorum.** Yeni zip'i eski klasörün üzerine (veya yeni bir
+klasöre) çıkar ve `KUR.bat`'ı çalıştır. Eski sürüm kendiliğinden kapatılır, kısayolları Sinemood ile
+değişir; ayarların ve hesapların (`data` klasörü) korunur. Stremio'da yeniden yüklemen yeterli.
+
 **Kataloglar boş / "Failed to fetch".** Eklenti Stremio açıldıktan 1-2 saniye sonra hazır olur; Stremio
 çok hızlı açıldıysa ana sayfada aşağı kaydır veya yenile. Saatin yanında simge yoksa Başlat menüsünden
-"Izleme Rehberi"ni aç veya `KUR.bat`'ı yeniden çalıştır. Sorun sürerse simge → "Kayıtları göster".
+"Sinemood"ni aç veya `KUR.bat`'ı yeniden çalıştır. Sorun sürerse simge → "Kayıtları göster".
 
 **Telefonda / TV'de çalışır mı?** Hayır, yalnızca kurulduğu bilgisayardaki Stremio'da.
 
@@ -99,7 +107,7 @@ içinde senin hesap anahtarların var.
 npm install    # yalnızca paketleme aracı (esbuild) için
 npm start      # sunucu: http://127.0.0.1:7000
 npm test
-npm run build  # dist\izleme-rehberi-<sürüm>.zip (Node gömülü .exe ile)
+npm run build  # dist\sinemood-<sürüm>.zip (Node gömülü .exe ile)
 ```
 
 | Dosya | Görev |

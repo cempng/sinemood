@@ -17,7 +17,7 @@ export async function checkUpdate() {
   checkedAt = Date.now();
   try {
     const res = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
-      headers: { accept: 'application/vnd.github+json', 'user-agent': `IzlemeRehberi/${VERSION}` },
+      headers: { accept: 'application/vnd.github+json', 'user-agent': `Sinemood/${VERSION}` },
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return latest;

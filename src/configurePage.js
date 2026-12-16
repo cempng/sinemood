@@ -7,7 +7,7 @@ const PAGE = String.raw`<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>İzleme Rehberi</title>
+<title>Sinemood</title>
 <style>
   :root { --bg:#0f0d1a; --card:#1a1729; --line:#2e2a45; --text:#ece9f7; --muted:#9a94b8; --accent:#8a5cf6; --ok:#34d399; --err:#f87171; --warn:#fbbf24; }
   * { box-sizing:border-box; }
@@ -65,7 +65,7 @@ const PAGE = String.raw`<!DOCTYPE html>
 <body>
 <main>
   <header>
-    <h1>İzleme Rehberi</h1>
+    <h1>Sinemood</h1>
     <select id="lang" class="small" title="Dil / Language">
       <option value="tr-TR">Türkçe</option>
       <option value="en-US">English</option>
@@ -73,6 +73,7 @@ const PAGE = String.raw`<!DOCTYPE html>
   </header>
   <p class="lead"><span data-i18n="lead"></span> <span class="ver" id="ver"></span></p>
   <div class="banner" id="update"></div>
+  <div class="banner warn" id="reinstall" style="display:none"><span id="reinstallText"></span> <a id="reinstallBtn"><button type="button" class="primary" id="reinstallBtnText"></button></a></div>
 
   <section>
     <h2 data-i18n="tmdbTitle"></h2>
@@ -185,7 +186,7 @@ var T = {
     traktTitle: '3. Trakt (isteğe bağlı)',
     traktHint: 'Trakt kullanıyorsan verdiğin puanlar (1-10), izlediklerin ve izleme listen önerilere katılır. Beğenmediklerin (düşük puan) benzerlerini aşağı iter.',
     traktHow: 'Client ID / Secret nasıl alınır?', traktStep1: 'Trakt\'a giriş yap ve yeni uygulama oluştur:',
-    traktStep2: 'Ad: İzleme Rehberi, Redirect URI:', traktStep3: 'Kaydet; çıkan Client ID\'yi buraya yapıştır. Secret verilmediyse (yeni uygulamalar) o alanı boş bırak.',
+    traktStep2: 'Ad: Sinemood, Redirect URI:', traktStep3: 'Kaydet; çıkan Client ID\'yi buraya yapıştır. Secret verilmediyse (yeni uygulamalar) o alanı boş bırak.',
     traktConnect: 'Trakt\'a bağlan', traktEnterCode: 'Bu adresi aç ve kodu gir (bu sayfa kendiliğinden devam eder):',
     traktOk: 'Trakt bağlandı ✓', traktWait: 'Kod bekleniyor…',
     tasteTitle: '4. Zevkin', tasteHint: 'Sevdiğin ve sevmediğin film/dizileri ekle. Geçmişin boşsa bile öneriler buradan başlar. Değişiklikler hemen kaydedilir.',
@@ -211,6 +212,7 @@ var T = {
     debug: 'Önerilerim neye göre? (profil özeti)',
     save: 'Kaydet', saved: 'Kaydedildi ✓', saving: 'Kaydediliyor…', unsaved: 'Kaydedilmemiş değişiklik var',
     reinstall: 'Kaydedildi ✓ Katalogları veya dili değiştirdin: Stremio\'ya tekrar yükle.',
+    needsReinstall: 'Stremio\'daki katalog adları ve listesi eski ayarlarına göre. Değişikliklerin görünmesi için eklentiyi tekrar yükle (eskisinin yerine geçer).', reinstallBtn: 'Stremio\'ya tekrar yükle',
   },
   en: {
     lead: 'IMDb Top 250, trending, streaming services and personal recommendations from your watch habits. Streams keep coming from your Real-Debrid addon.',
@@ -225,7 +227,7 @@ var T = {
     traktTitle: '3. Trakt (optional)',
     traktHint: 'If you use Trakt, your ratings (1-10), watched items and watchlist feed the recommendations. Low ratings push similar titles down.',
     traktHow: 'How to get a Client ID / Secret?', traktStep1: 'Log in to Trakt and create a new application:',
-    traktStep2: 'Name: Watch Guide, Redirect URI:', traktStep3: 'Save, then paste the Client ID here. If no Secret was issued (new apps), leave that field empty.',
+    traktStep2: 'Name: Sinemood, Redirect URI:', traktStep3: 'Save, then paste the Client ID here. If no Secret was issued (new apps), leave that field empty.',
     traktConnect: 'Connect Trakt', traktEnterCode: 'Open this address and enter the code (this page continues on its own):',
     traktOk: 'Trakt connected ✓', traktWait: 'Waiting for the code…',
     tasteTitle: '4. Your taste', tasteHint: 'Add movies/series you love or dislike. Recommendations start from here even with an empty history. Changes save instantly.',
@@ -251,6 +253,7 @@ var T = {
     debug: 'What are my recommendations based on? (profile summary)',
     save: 'Save', saved: 'Saved ✓', saving: 'Saving…', unsaved: 'You have unsaved changes',
     reinstall: 'Saved ✓ You changed catalogs or language: install in Stremio again.',
+    needsReinstall: 'Stremio still shows catalog names and list from your old settings. Install the addon again to apply your changes (it replaces the old one).', reinstallBtn: 'Install in Stremio again',
   },
 };
 var GROUPS = {
@@ -396,6 +399,19 @@ function signature(s) { return JSON.stringify([s.lang, s.catalogs, s.providers, 
 function dirty() { $('saveMsg').textContent = L().unsaved; }
 
 function manifestUrl() { return location.origin + '/manifest.json'; }
+var needsReinstall = false;
+function showReinstall() {
+  var b = $('reinstall');
+  if (!needsReinstall) { b.style.display = 'none'; return; }
+  $('reinstallText').textContent = L().needsReinstall;
+  $('reinstallBtnText').textContent = L().reinstallBtn;
+  $('reinstallBtn').href = 'stremio:///addons?addon=' + encodeURIComponent(manifestUrl());
+  b.style.display = 'block';
+}
+function checkReinstall() {
+  api('/api/status').then(function (st) { needsReinstall = !!(st && st.needsReinstall); showReinstall(); });
+}
+setInterval(function () { if (needsReinstall) checkReinstall(); }, 4000);
 function showInstall() {
   var m = manifestUrl();
   $('url').textContent = m;
@@ -415,12 +431,13 @@ $('save').onclick = function () {
     var sig = signature(S);
     $('saveMsg').textContent = lastInstalled && sig !== lastInstalled ? t.reinstall : t.saved;
     lastInstalled = sig;
+    checkReinstall();
     $('stremioBadge').style.display = S.authKey ? '' : 'none';
     showInstall();
   });
 };
 
-$('lang').onchange = function () { applyLang(); dirty(); };
+$('lang').onchange = function () { applyLang(); showReinstall(); dirty(); };
 $('region').onchange = function () { providerList = []; dirty(); };
 
 $('checkTmdb').onclick = function () {
@@ -506,7 +523,9 @@ Promise.all([api('/api/settings'), api('/api/status')]).then(function (res) {
     b.textContent = L().update + st.update.version + ' ';
     b.appendChild(el('a', { href: st.update.url, target: '_blank', rel: 'noopener', text: L().download }));
   }
+  needsReinstall = !!st.needsReinstall;
   applyLang();
+  showReinstall();
   renderProviders();
   if (S.tmdbKey || serverHasKey) { lastInstalled = signature(S); showInstall(); }
 });

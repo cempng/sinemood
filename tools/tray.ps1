@@ -1,6 +1,6 @@
 ﻿param([string]$Root, [switch]$OpenSettings, [string[]]$Watch = @('stremio-shell-ng', 'stremio'), [int]$Grace = 60)
 
-# İzleme Rehberi: Stremio açılınca eklentiyi başlatır, Stremio kapanınca durdurur.
+# Sinemood: Stremio açılınca eklentiyi başlatır, Stremio kapanınca durdurur.
 # Saatin yanında simge gösterir. Windows açılışında hafif bir izleyici olarak başlar.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
@@ -12,6 +12,7 @@ $flag = Join-Path $dataDir 'open-settings.flag'
 
 # Tek kopya. Zaten çalışıyorsa ve ayarlar istendiyse, çalışan kopyaya haber ver.
 $created = $false
+# Kilit adı eski sürümlerle aynı kalmalı (eski adı İzleme Rehberi).
 $mutex = New-Object System.Threading.Mutex($true, 'Local\IzlemeRehberiTray', [ref]$created)
 if (-not $created) {
     if ($OpenSettings) {
@@ -37,7 +38,7 @@ try {
 } catch {}
 function Tx($a, $b) { if ($tr) { $a } else { $b } }
 
-$exe = Join-Path $Root 'IzlemeRehberi.exe'
+$exe = Join-Path $Root 'Sinemood.exe'
 $stremioNames = $Watch      # Stremio 5 ve Stremio 4 işlem adları
 $graceSeconds = $Grace      # Stremio kapandıktan sonra bekleme (sn)
 $script:proc = $null
@@ -110,7 +111,7 @@ $icon.add_DoubleClick({ Request-Settings })
 function Update-Status {
     $txt = if (Server-Running) { Tx 'Çalışıyor' 'Running' } else { Tx 'Stremio bekleniyor' 'Waiting for Stremio' }
     $statusItem.Text = (Tx 'Durum: ' 'Status: ') + $txt
-    $icon.Text = 'İzleme Rehberi – ' + $txt
+    $icon.Text = 'Sinemood – ' + $txt
 }
 
 if ($OpenSettings) { Request-Settings }
@@ -135,7 +136,7 @@ $timer.add_Tick({
             $script:restarts = @($script:restarts | Where-Object { ($now - $_).TotalSeconds -lt 60 }) + $now
             if ($script:restarts.Count -le 5) { Start-Server }
             elseif ($script:restarts.Count -eq 6) {
-                $icon.ShowBalloonTip(5000, 'İzleme Rehberi', (Tx 'Eklenti tekrar tekrar kapanıyor. "Kayıtları göster" ile hataya bak.' 'The addon keeps crashing. Check "Show log".'), 'Error')
+                $icon.ShowBalloonTip(5000, 'Sinemood', (Tx 'Eklenti tekrar tekrar kapanıyor. "Kayıtları göster" ile hataya bak.' 'The addon keeps crashing. Check "Show log".'), 'Error')
             }
         }
     } elseif (-not $wanted -and (Server-Running)) {
@@ -152,7 +153,7 @@ $timer.add_Tick({
             $st = Invoke-RestMethod -Uri "$base/api/status" -Headers @{ 'x-izleme' = '1' } -TimeoutSec 2
             if ($st.update) {
                 $script:updateNotified = $true
-                $icon.ShowBalloonTip(8000, 'İzleme Rehberi', ((Tx 'Yeni sürüm var: ' 'New version: ') + $st.update.version), 'Info')
+                $icon.ShowBalloonTip(8000, 'Sinemood', ((Tx 'Yeni sürüm var: ' 'New version: ') + $st.update.version), 'Info')
             }
         } catch {}
     }

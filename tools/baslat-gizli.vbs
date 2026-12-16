@@ -1,4 +1,4 @@
-' Izleme Rehberi izleyicisini (tepsi simgesi) pencere acmadan baslatir.
+' Sinemood izleyicisini (tepsi simgesi) pencere acmadan baslatir.
 ' "open" argumaniyla cagrilirsa ayar sayfasini da acar.
 Set fso = CreateObject("Scripting.FileSystemObject")
 root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName))

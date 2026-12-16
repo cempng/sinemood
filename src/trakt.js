@@ -28,7 +28,7 @@ function headers(clientId, token) {
     'content-type': 'application/json',
     'trakt-api-version': '2',
     'trakt-api-key': clientId,
-    'user-agent': `IzlemeRehberi/${VERSION}`,
+    'user-agent': `Sinemood/${VERSION}`,
   };
   if (token) h.authorization = `Bearer ${token}`;
   return h;
